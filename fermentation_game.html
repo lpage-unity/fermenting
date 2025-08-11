@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"="width=device-width, initial-scale=1.0">
+    <title>The Great Pickle Adventure: A Fermentation Journey</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 900px;
+            width: 90%;
+            min-height: 600px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .game-header {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .game-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-screen {
+            display: none;
+            padding: 40px;
+            text-align: center;
+            min-height: 500px;
+        }
+
+        .game-screen.active {
+            display: block;
+        }
+
+        .vegetable-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .vegetable-card {
+            background: white;
+            border: 3px solid #ecf0f1;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .vegetable-card:hover {
+            border-color: #3498db;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .vegetable-card.selected {
+            border-color: #2ecc71;
+            background: #e8f5e8;
+        }
+
+        .vegetable-card.bad-choice {
+            border-color: #e74c3c;
+            background: #fdeaea;
+        }
+
+        .vegetable-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .jar {
+            width: 200px;
+            height: 280px;
+            background: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(46, 125, 50, 0.3) 40%, rgba(46, 125, 50, 0.5) 100%);
+            border: 8px solid #8D6E63;
+            border-radius: 0 0 30px 30px;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .jar.contaminated {
+            background: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(139, 69, 19, 0.4) 40%, rgba(139, 69, 19, 0.6) 100%);
+        }
+
+        .jar-lid {
+            position: absolute;
+            top: -15px;
+            left: -8px;
+            right: -8px;
+            height: 20px;
+            background: #5D4037;
+            border-radius: 10px;
+        }
+
+        .brine-level {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(255, 193, 7, 0.6), rgba(255, 193, 7, 0.3));
+            transition: height 2s ease;
+            border-radius: 0 0 22px 22px;
+        }
+
+        .brine-level.bad {
+            background: linear-gradient(to top, rgba(139, 69, 19, 0.8), rgba(160, 82, 45, 0.6));
+        }
+
+        .vegetable-pieces {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .pickle {
+            width: 25px;
+            height: 35px;
+            background: linear-gradient(45deg, #689F38, #558B2F);
+            border-radius: 12px;
+            margin: 2px;
+            animation: pickle-bob 4s ease-in-out infinite;
+        }
+
+        .pickle.spoiled {
+            background: linear-gradient(45deg, #8B4513, #654321);
+        }
+
+        .carrot-piece {
+            width: 25px;
+            height: 35px;
+            background: linear-gradient(45deg, #FF8C00, #FF7F00);
+            border-radius: 12px;
+            margin: 2px;
+        }
+
+        .onion-piece {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(45deg, #F5F5DC, #DDD);
+            border-radius: 50%;
+            margin: 2px;
+        }
+
+        @keyframes pickle-bob {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .slider-container {
+            margin: 15px 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+            appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2ecc71;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2ecc71;
+            cursor: pointer;
+            border: none;
+        }
+
+        .temperature-slider::-webkit-slider-thumb {
+            background: #e74c3c;
+        }
+
+        .temperature-slider::-moz-range-thumb {
+            background: #e74c3c;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0px);
+        }
+
+        .btn.success {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+        }
+
+        .btn.warning {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+        }
+
+        .btn.danger {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .info-panel {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .science-fact {
+            background: #e8f5e8;
+            border-left: 4px solid #2ecc71;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .science-fact.warning {
+            background: #fff3cd;
+            border-left-color: #f39c12;
+        }
+
+        .science-fact.danger {
+            background: #f8d7da;
+            border-left-color: #e74c3c;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            transition: width 2s ease;
+            border-radius: 10px;
+        }
+
+        .progress-fill.contaminated {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .bacteria-animation {
+            font-size: 2rem;
+            animation: bacteria-wiggle 1s infinite;
+            display: inline-block;
+            margin: 0 5px;
+        }
+
+        @keyframes bacteria-wiggle {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-5deg) scale(1.1); }
+            75% { transform: rotate(5deg) scale(0.9); }
+        }
+
+        .temperature-display {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .temp-cold {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+            color: white;
+        }
+
+        .temp-ideal {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+        }
+
+        .temp-hot {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .failure-message {
+            background: #f8d7da;
+            border: 2px solid #e74c3c;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .success-message {
+            background: #d4edda;
+            border: 2px solid #2ecc71;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            animation: bounce 0.5s ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1>🥒 The Great Pickle Adventure 🥒</h1>
+            <p>Learn the science of fermentation through experimentation!</p>
+        </div>
+
+        <!-- Welcome Screen -->
+        <div class="game-screen active" id="welcome">
+            <h2>Welcome to the Fermentation Lab!</h2>
+            <p>You're about to learn fermentation through hands-on experimentation. Make choices, see results, and discover the science behind the process!</p>
+            
+            <div class="science-fact">
+                <strong>Your Mission:</strong> Create the perfect fermented vegetables by experimenting with different choices. Some choices will work great, others... well, you'll learn why they don't!
+            </div>
+            
+            <button class="btn" onclick="nextScreen('vegetable-selection')">Start Experimenting!</button>
+        </div>
+
+        <!-- Vegetable Selection Screen -->
+        <div class="game-screen" id="vegetable-selection">
+            <h2>Choose Your Vegetables</h2>
+            <p>Select vegetables to ferment. But be careful - not all vegetables ferment the same way!</p>
+            
+            <div class="vegetable-grid">
+                <div class="vegetable-card" data-vegetable="cucumber" onclick="selectVegetable(this, 'cucumber', true)">
+                    <span class="vegetable-icon">🥒</span>
+                    <h3>Cucumbers</h3>
+                    <p>Crisp and fresh</p>
+                </div>
+                <div class="vegetable-card" data-vegetable="cabbage" onclick="selectVegetable(this, 'cabbage', true)">
+                    <span class="vegetable-icon">🥬</span>
+                    <h3>Cabbage</h3>
+                    <p>Perfect for sauerkraut</p>
+                </div>
+                <div class="vegetable-card" data-vegetable="carrots" onclick="selectVegetable(this, 'carrots', true)">
+                    <span class="vegetable-icon">🥕</span>
+                    <h3>Carrots</h3>
+                    <p>Sweet and crunchy</p>
+                </div>
+                <div class="vegetable-card" data-vegetable="onions" onclick="selectVegetable(this, 'onions', false)">
+                    <span class="vegetable-icon">🧅</span>
+                    <h3>Onions</h3>
+                    <p>Strong flavor</p>
+                </div>
+                <div class="vegetable-card" data-vegetable="lettuce" onclick="selectVegetable(this, 'lettuce', false)">
+                    <span class="vegetable-icon">🥬</span>
+                    <h3>Lettuce</h3>
+                    <p>Leafy and delicate</p>
+                </div>
+                <div class="vegetable-card" data-vegetable="mushrooms" onclick="selectVegetable(this, 'mushrooms', false)">
+                    <span class="vegetable-icon">🍄</span>
+                    <h3>Mushrooms</h3>
+                    <p>Earthy and soft</p>
+                </div>
+            </div>
+            
+            <div id="vegetable-feedback" class="science-fact hidden">
+                <!-- Feedback will appear here -->
+            </div>
+            
+            <button class="btn success hidden" id="proceed-salt" onclick="nextScreen('salt-concentration')">Set Salt Concentration</button>
+        </div>
+
+        <!-- Salt Concentration Screen -->
+        <div class="game-screen" id="salt-concentration">
+            <h2>Set Your Salt Concentration</h2>
+            <p>Experiment with different salt levels. The concentration you choose will affect your fermentation!</p>
+            
+            <div class="control-panel">
+                <div class="slider-container">
+                    <label>Salt Concentration: <span id="salt-value">2.0</span>%</label>
+                    <input type="range" min="0.5" max="6" step="0.1" value="2" class="slider" id="salt-slider" oninput="updateSalt()">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9em; margin-top: 5px;">
+                        <span>0.5% (Too Low)</span>
+                        <span>2-3% (Ideal)</span>
+                        <span>6% (Too High)</span>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="testSaltConcentration()">Test This Salt Level</button>
+            </div>
+            
+            <div id="salt-feedback" class="hidden">
+                <!-- Salt feedback will appear here -->
+            </div>
+            
+            <button class="btn success hidden" id="proceed-temp" onclick="nextScreen('temperature-setting')">Set Temperature</button>
+        </div>
+
+        <!-- Temperature Setting Screen -->
+        <div class="game-screen" id="temperature-setting">
+            <h2>Choose Your Fermentation Temperature</h2>
+            <p>Temperature affects how fast fermentation happens and which bacteria thrive!</p>
+            
+            <div class="control-panel">
+                <div class="slider-container">
+                    <label>Temperature: <span id="temp-value">68</span>°F</label>
+                    <input type="range" min="40" max="100" step="1" value="68" class="slider temperature-slider" id="temp-slider" oninput="updateTemperature()">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9em; margin-top: 5px;">
+                        <span>40°F (Too Cold)</span>
+                        <span>65-75°F (Ideal)</span>
+                        <span>100°F (Too Hot)</span>
+                    </div>
+                </div>
+                
+                <div class="temperature-display" id="temp-display">
+                    🌡️ 68°F
+                </div>
+                
+                <button class="btn" onclick="testTemperature()">Start Fermentation at This Temperature</button>
+            </div>
+            
+            <div id="temperature-feedback" class="hidden">
+                <!-- Temperature feedback will appear here -->
+            </div>
+            
+            <button class="btn success hidden" id="proceed-ferment" onclick="nextScreen('fermentation')">Watch Your Fermentation</button>
+        </div>
+
+        <!-- Fermentation Screen -->
+        <div class="game-screen" id="fermentation">
+            <h2>Fermentation in Progress</h2>
+            <p id="fermentation-status">Watching your vegetables ferment...</p>
+            
+            <div class="jar" id="fermentation-jar">
+                <div class="jar-lid"></div>
+                <div class="brine-level" id="brine" style="height: 60%;">
+                    <div class="vegetable-pieces" id="vegetable-pieces">
+                        <!-- Vegetable pieces will be added here -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="fermentation-progress" style="width: 0%"></div>
+            </div>
+            <p>Progress: <span id="progress-text">0%</span></p>
+            
+            <div class="control-panel">
+                <div id="bacteria-display">
+                    <p>Bacterial Activity: <span id="bacteria-status">Starting...</span></p>
+                    <div id="bacteria-animation">
+                        <span class="bacteria-animation">🦠</span>
+                        <span class="bacteria-animation">🦠</span>
+                        <span class="bacteria-animation">🦠</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="fermentation-feedback" class="science-fact">
+                <strong>Fermentation Started:</strong> Your choices are now being put to the test!
+            </div>
+            
+            <button class="btn" onclick="advanceTime()" id="advance-btn">Advance Time (24 hours)</button>
+            <button class="btn success hidden" id="results-btn" onclick="nextScreen('results')">See Final Results</button>
+            <button class="btn warning hidden" id="retry-btn" onclick="restartExperiment()">Try Again With Different Settings</button>
+        </div>
+
+        <!-- Results Screen -->
+        <div class="game-screen" id="results">
+            <h2 id="results-title">Experiment Results</h2>
+            
+            <div class="jar" id="results-jar">
+                <div class="jar-lid"></div>
+                <div class="brine-level" style="height: 60%;">
+                    <div class="vegetable-pieces" id="results-vegetables">
+                        <!-- Final vegetables will be shown here -->
+                    </div>
+                </div>
+            </div>
+            
+            <div id="results-summary">
+                <!-- Results summary will appear here -->
+            </div>
+            
+            <div class="science-fact">
+                <h3>🧬 What You Learned:</h3>
+                <ul style="text-align: left;" id="learning-summary">
+                    <!-- Learning points will be added here -->
+                </ul>
+            </div>
+            
+            <button class="btn" onclick="restartExperiment()">Try Different Variables</button>
+            <button class="btn success" onclick="nextScreen('completion')">Complete Lab</button>
+        </div>
+
+        <!-- Completion Screen -->
+        <div class="game-screen" id="completion">
+            <h2>🎉 Fermentation Lab Complete! 🎉</h2>
+            <p>You've learned the science of fermentation through experimentation!</p>
+            
+            <div class="info-panel">
+                <h3>🧬 Key Scientific Principles:</h3>
+                <ul style="text-align: left;">
+                    <li>Vegetable selection affects fermentation success (cell structure matters)</li>
+                    <li>Salt concentration controls bacterial environment (2-3% is optimal)</li>
+                    <li>Temperature affects fermentation rate and bacterial growth</li>
+                    <li>Lactobacillus bacteria produce lactic acid for preservation</li>
+                    <li>Anaerobic conditions prevent harmful bacteria growth</li>
+                </ul>
+            </div>
+            
+            <div class="science-fact">
+                <strong>Real-World Applications:</strong> These same principles apply to making yogurt, cheese, sourdough bread, kimchi, and many other fermented foods around the world!
+            </div>
+            
+            <button class="btn" onclick="restartGame()">Start New Experiment</button>
+        </div>
+    </div>
+
+    <script>
+        let currentScreen = 'welcome';
+        let selectedVegetable = '';
+        let isGoodVegetable = false;
+        let saltConcentration = 2.0;
+        let temperature = 68;
+        let fermentationTime = 0;
+        let experimentSuccess = false;
+        let learningPoints = [];
+
+        const vegetableData = {
+            cucumber: { icon: '🥒', pieces: 'pickle', goodForFermentation: true },
+            cabbage: { icon: '🥬', pieces: 'pickle', goodForFermentation: true },
+            carrots: { icon: '🥕', pieces: 'carrot-piece', goodForFermentation: true },
+            onions: { icon: '🧅', pieces: 'onion-piece', goodForFermentation: false },
+            lettuce: { icon: '🥬', pieces: 'pickle', goodForFermentation: false },
+            mushrooms: { icon: '🍄', pieces: 'pickle', goodForFermentation: false }
+        };
+
+        function nextScreen(screenId) {
+            document.getElementById(currentScreen).classList.remove('active');
+            document.getElementById(screenId).classList.add('active');
+            currentScreen = screenId;
+        }
+
+        function selectVegetable(element, vegetable, isGood) {
+            // Remove previous selections
+            document.querySelectorAll('.vegetable-card').forEach(card => {
+                card.classList.remove('selected', 'bad-choice');
+            });
+            
+            selectedVegetable = vegetable;
+            isGoodVegetable = isGood;
+            
+            const feedback = document.getElementById('vegetable-feedback');
+            const proceedBtn = document.getElementById('proceed-salt');
+            
+            if (isGood) {
+                element.classList.add('selected');
+                feedback.className = 'science-fact';
+                feedback.innerHTML = `<strong>Good Choice!</strong> ${vegetable.charAt(0).toUpperCase() + vegetable.slice(1)} have the right cell structure for fermentation. Their cells contain sugars that beneficial bacteria can convert to lactic acid!`;
+                learningPoints.push('Vegetables with firm cell walls and natural sugars ferment best');
+                proceedBtn.classList.remove('hidden');
+            } else {
+                element.classList.add('bad-choice');
+                feedback.className = 'science-fact warning';
+                
+                let reason = '';
+                if (vegetable === 'onions') {
+                    reason = 'Onions contain compounds that can inhibit beneficial fermentation bacteria.';
+                } else if (vegetable === 'lettuce') {
+                    reason = 'Lettuce has high water content and delicate cell walls that break down too quickly.';
+                } else if (vegetable === 'mushrooms') {
+                    reason = 'Mushrooms are fungi, not vegetables, and don\'t contain the right sugars for lactic acid fermentation.';
+                }
+                
+                feedback.innerHTML = `<strong>Challenging Choice:</strong> ${vegetable.charAt(0).toUpperCase() + vegetable.slice(1)} don't ferment well. ${reason} You can still try, but expect different results!`;
+                learningPoints.push(`Not all vegetables ferment well - ${reason.toLowerCase()}`);
+                proceedBtn.classList.remove('hidden');
+            }
+            
+            feedback.classList.remove('hidden');
+        }
+
+        function updateSalt() {
+            const slider = document.getElementById('salt-slider');
+            const value = document.getElementById('salt-value');
+            saltConcentration = parseFloat(slider.value);
+            value.textContent = saltConcentration.toFixed(1);
+        }
+
+        function testSaltConcentration() {
+            const feedback = document.getElementById('salt-feedback');
+            const proceedBtn = document.getElementById('proceed-temp');
+            
+            feedback.classList.remove('hidden');
+            proceedBtn.classList.remove('hidden');
+            
+            if (saltConcentration < 1.5) {
+                feedback.className = 'science-fact danger';
+                feedback.innerHTML = `<strong>Too Low!</strong> At ${saltConcentration.toFixed(1)}% salt, harmful bacteria can grow alongside good bacteria. This could lead to spoilage instead of proper fermentation.`;
+                learningPoints.push('Too little salt allows harmful bacteria to compete with beneficial bacteria');
+            } else if (saltConcentration > 4) {
+                feedback.className = 'science-fact warning';
+                feedback.innerHTML = `<strong>Too High!</strong> At ${saltConcentration.toFixed(1)}% salt, even the good bacteria struggle to survive. Fermentation will be very slow or might not happen at all.`;
+                learningPoints.push('Too much salt inhibits all bacteria, including beneficial ones');
+            } else {
+                feedback.className = 'science-fact';
+                feedback.innerHTML = `<strong>Good Range!</strong> At ${saltConcentration.toFixed(1)}% salt, you're creating the perfect environment for Lactobacillus bacteria while preventing harmful microorganisms.`;
+                learningPoints.push('2-3% salt concentration creates ideal conditions for beneficial bacteria');
+            }
+        }
+
+        function updateTemperature() {
+            const slider = document.getElementById('temp-slider');
+            const value = document.getElementById('temp-value');
+            const display = document.getElementById('temp-display');
+            temperature = parseInt(slider.value);
+            value.textContent = temperature;
+            display.textContent = `🌡️ ${temperature}°F`;
+            
+            // Update display color based on temperature
+            display.className = 'temperature-display';
+            if (temperature < 60) {
+                display.classList.add('temp-cold');
+            } else if (temperature <= 80) {
+                display.classList.add('temp-ideal');
+            } else {
+                display.classList.add('temp-hot');
+            }
+        }
+
+        function testTemperature() {
+            const feedback = document.getElementById('temperature-feedback');
+            const proceedBtn = document.getElementById('proceed-ferment');
+            
+            feedback.classList.remove('hidden');
+            proceedBtn.classList.remove('hidden');
+            
+            if (temperature < 60) {
+                feedback.className = 'science-fact warning';
+                feedback.innerHTML = `<strong>Too Cold!</strong> At ${temperature}°F, bacterial activity is very slow. Your fermentation might take weeks or stall completely.`;
+                learningPoints.push('Cold temperatures slow down beneficial bacteria activity');
+            } else if (temperature > 85) {
+                feedback.className = 'science-fact danger';
+                feedback.innerHTML = `<strong>Too Hot!</strong> At ${temperature}°F, you risk killing beneficial bacteria and encouraging harmful microorganisms that thrive in heat.`;
+                learningPoints.push('High temperatures can kill beneficial bacteria and promote harmful ones');
+            } else {
+                feedback.className = 'science-fact';
+                feedback.innerHTML = `<strong>Perfect!</strong> At ${temperature}°F, Lactobacillus bacteria are active and happy. Expect good fermentation in 3-7 days.`;
+                learningPoints.push('Room temperature (65-75°F) is ideal for fermentation bacteria');
+            }
+        }
+
+        function advanceTime() {
+            fermentationTime += 24; // 24 hours
+            updateFermentationDisplay();
+            
+            const maxTime = calculateMaxTime();
+            if (fermentationTime >= maxTime) {
+                document.getElementById('advance-btn').classList.add('hidden');
+                document.getElementById('results-btn').classList.remove('hidden');
+                
+                if (!experimentSuccess) {
+                    document.getElementById('retry-btn').classList.remove('hidden');
+                }
+            }
+        }
+
+        function calculateMaxTime() {
+            // Base time affected by temperature and salt
+            let baseTime = 120; // 5 days in hours
+            
+            if (temperature < 60) baseTime *= 2; // Cold slows down
+            if (temperature > 85) baseTime *= 0.5; // Hot speeds up (but may fail)
+            if (saltConcentration > 4) baseTime *= 3; // High salt slows down
+            
+            return Math.min(baseTime, 240); // Max 10 days
+        }
+
+        function updateFermentationDisplay() {
+            const progress = Math.min((fermentationTime / calculateMaxTime()) * 100, 100);
+            document.getElementById('fermentation-progress').style.width = progress + '%';
+            document.getElementById('progress-text').textContent = Math.round(progress) + '%';
+            
+            // Add vegetable pieces to jar
+            const pieces = document.getElementById('vegetable-pieces');
+            if (pieces.children.length === 0) {
+                const vegetableInfo = vegetableData[selectedVegetable];
+                for (let i = 0; i < 4; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = vegetableInfo.pieces;
+                    pieces.appendChild(piece);
+                }
+            }
+            
+            // Determine experiment success
+            experimentSuccess = isGoodVegetable && 
+                               saltConcentration >= 1.5 && saltConcentration <= 4 && 
+                               temperature >= 60 && temperature <= 85;
+            
+            // Update bacteria status and visual feedback
+            const bacteriaStatus = document.getElementById('bacteria-status');
+            const jar = document.getElementById('fermentation-jar');
+            const brine = document.getElementById('brine');
+            const progressFill = document.getElementById('fermentation-progress');
+            
+            if (fermentationTime >= 48) { // After 2 days, show results
+                if (experimentSuccess) {
+                    bacteriaStatus.textContent = 'Thriving! Producing lactic acid';
+                    document.getElementById('fermentation-feedback').innerHTML = 
+                        '<strong>Success!</strong> Your vegetables are fermenting perfectly. Good bacteria are converting sugars to lactic acid!';
+                    document.getElementById('fermentation-feedback').className = 'science-fact';
+                } else {
+                    jar.classList.add('contaminated');
+                    brine.classList.add('bad');
+                    progressFill.classList.add('contaminated');
+                    
+                    // Make pieces look spoiled
+                    pieces.querySelectorAll('div').forEach(piece => {
+                        piece.classList.add('spoiled');
+                    });
+                    
+                    bacteriaStatus.textContent = 'Contaminated or stalled';
+                    
+                    let failureReason = '';
+                    if (!isGoodVegetable) {
+                        failureReason = 'Poor vegetable choice led to unsuccessful fermentation.';
+                    } else if (saltConcentration < 1.5) {
+                        failureReason = 'Low salt allowed harmful bacteria to take over.';
+                    } else if (saltConcentration > 4) {
+                        failureReason = 'High salt prevented beneficial bacteria from working.';
+                    } else if (temperature < 60) {
+                        failureReason = 'Cold temperature stalled the fermentation process.';
+                    } else if (temperature > 85) {
+                        failureReason = 'High temperature killed beneficial bacteria.';
+                    }
+                    
+                    document.getElementById('fermentation-feedback').innerHTML = 
+                        `<strong>Experiment Failed!</strong> ${failureReason}`;
+                    document.getElementById('fermentation-feedback').className = 'science-fact danger';
+                }
+            }
+            
+            document.getElementById('fermentation-status').textContent = 
+                `Day ${Math.ceil(fermentationTime / 24)} of fermentation...`;
+        }
+
+        function restartExperiment() {
+            // Reset all variables
+            selectedVegetable = '';
+            isGoodVegetable = false;
+            saltConcentration = 2.0;
+            temperature = 68;
+            fermentationTime = 0;
+            experimentSuccess = false;
+            learningPoints = [];
+            
+            // Reset all UI elements
+            document.querySelectorAll('.vegetable-card').forEach(card => {
+                card.classList.remove('selected', 'bad-choice');
+            });
+            
+            document.getElementById('vegetable-feedback').classList.add('hidden');
+            document.getElementById('salt-feedback').classList.add('hidden');
+            document.getElementById('temperature-feedback').classList.add('hidden');
+            document.getElementById('proceed-salt').classList.add('hidden');
+            document.getElementById('proceed-temp').classList.add('hidden');
+            document.getElementById('proceed-ferment').classList.add('hidden');
+            document.getElementById('advance-btn').classList.remove('hidden');
+            document.getElementById('results-btn').classList.add('hidden');
+            document.getElementById('retry-btn').classList.add('hidden');
+            
+            // Reset fermentation display
+            document.getElementById('fermentation-progress').style.width = '0%';
+            document.getElementById('fermentation-progress').classList.remove('contaminated');
+            document.getElementById('progress-text').textContent = '0%';
+            document.getElementById('fermentation-jar').classList.remove('contaminated');
+            document.getElementById('brine').classList.remove('bad');
+            document.getElementById('vegetable-pieces').innerHTML = '';
+            
+            // Reset sliders
+            document.getElementById('salt-slider').value = 2;
+            document.getElementById('salt-value').textContent = '2.0';
+            document.getElementById('temp-slider').value = 68;
+            document.getElementById('temp-value').textContent = '68';
+            document.getElementById('temp-display').textContent = '🌡️ 68°F';
+            document.getElementById('temp-display').className = 'temperature-display temp-ideal';
+            
+            nextScreen('vegetable-selection');
+        }
+
+        function showResults() {
+            const resultsTitle = document.getElementById('results-title');
+            const resultsJar = document.getElementById('results-jar');
+            const resultsVegetables = document.getElementById('results-vegetables');
+            const resultsSummary = document.getElementById('results-summary');
+            const learningSummary = document.getElementById('learning-summary');
+            
+            // Copy final state to results
+            resultsVegetables.innerHTML = document.getElementById('vegetable-pieces').innerHTML;
+            if (!experimentSuccess) {
+                resultsJar.classList.add('contaminated');
+                resultsJar.querySelector('.brine-level').classList.add('bad');
+            }
+            
+            if (experimentSuccess) {
+                resultsTitle.textContent = '🎉 Successful Fermentation! 🎉';
+                resultsSummary.innerHTML = `
+                    <div class="success-message">
+                        <h3>Excellent Work!</h3>
+                        <p>Your ${selectedVegetable} fermented perfectly! You created ideal conditions for beneficial bacteria to thrive.</p>
+                        <p><strong>Your Settings:</strong> ${saltConcentration.toFixed(1)}% salt, ${temperature}°F</p>
+                    </div>
+                `;
+            } else {
+                resultsTitle.textContent = '❌ Fermentation Failed';
+                resultsSummary.innerHTML = `
+                    <div class="failure-message">
+                        <h3>Learning Experience!</h3>
+                        <p>Your experiment didn't work as expected, but that's how we learn science!</p>
+                        <p><strong>Your Settings:</strong> ${saltConcentration.toFixed(1)}% salt, ${temperature}°F</p>
+                        <p>Try adjusting your variables and experimenting again.</p>
+                    </div>
+                `;
+            }
+            
+            // Add learning points
+            learningSummary.innerHTML = '';
+            learningPoints.forEach(point => {
+                const li = document.createElement('li');
+                li.textContent = point;
+                learningSummary.appendChild(li);
+            });
+        }
+
+        function restartGame() {
+            restartExperiment();
+            nextScreen('welcome');
+        }
+
+        // Initialize the game
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTemperature(); // Set initial temperature display
+        });
+    </script>
+</body>
+</html>
